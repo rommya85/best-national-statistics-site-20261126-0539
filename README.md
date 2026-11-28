@@ -6,16 +6,17 @@
 
 Situs statistik nasional Indonesia 2015–2024 yang berjalan 100% offline dari file statis:
 14 indikator World Bank WDI (populasi, PDB, inflasi, harapan hidup, kemiskinan, internet,
-CO2, dan lainnya) plus 10 provinsi terpadat menurut BPS 2024 — dalam 4 halaman
-(Ringkasan, Ekonomi, Masyarakat, Daerah) dengan grafik SVG buatan sendiri, kartu KPI,
-tabel tahunan yang bisa diurutkan, dan filter provinsi.
+CO2, dan lainnya) plus 10 provinsi terpadat menurut BPS 2024 — dalam 5 halaman
+(Ringkasan, Ekonomi, Masyarakat, Daerah, Bandingkan) dengan grafik SVG buatan sendiri, kartu KPI,
+tabel tahunan yang bisa diurutkan, filter provinsi, dan perbandingan Indonesia dengan 4 negara
+ASEAN (Malaysia, Thailand, Vietnam, Filipina) pada 9 indikator yang sama.
 
 ## Jalankan
 
 ```sh
 # Lihat situsnya (tanpa build):
 python3 -m http.server --directory app 8000
-# lalu buka http://localhost:8000/ — halaman: #/overview, #/ekonomi, #/masyarakat, #/daerah
+# lalu buka http://localhost:8000/ — halaman: #/overview, #/ekonomi, #/masyarakat, #/daerah, #/banding
 
 # Serahkan entri (menyalin app/ + screenshots/ ke /output dan menulis dossier.json):
 node main.ts
@@ -26,6 +27,9 @@ MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 
 - **World Bank WDI** (API v2, diakses 2026-11-28): 14 indikator, seri lengkap 2015–2024,
   nilai mentah persis dari API — lihat `../data/indicators.json` untuk inventarisnya.
+- **World Bank WDI — perbandingan ASEAN** (API v2, diakses 2026-11-29): 9 indikator yang sama
+  untuk Malaysia, Thailand, Vietnam, dan Filipina, seri lengkap 2015–2024 (360 nilai, 0 kosong)
+  — lihat `../v3-work/peers-raw.json` untuk inventarisnya.
 - **BPS, Statistik Indonesia 2025**: 10 provinsi terpadat, proyeksi interim pertengahan
   tahun (Juni) 2024; total nasional BPS 281.603.800 jiwa.
 - Emisi CO2 per kapita memakai kode pengganti resmi **EN.GHG.CO2.PC.CE.AR5**
@@ -35,9 +39,9 @@ MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 ## Struktur
 
 - `app/index.html` — kerangka halaman, navigasi hash, footer sumber, tabel noscript
-- `app/data.js` — 14 indikator + 10 provinsi (angka mentah persis)
-- `app/views.js` — kartu KPI, grafik SVG (garis, batang, batang horizontal, kombo), tabel sort
-- `app/main.js` — routing hash dan keempat halaman
+- `app/data.js` — 14 indikator + 10 provinsi + perbandingan 4 negara ASEAN (9 indikator, angka mentah persis)
+- `app/views.js` — kartu KPI, grafik SVG (garis, batang, batang horizontal, kombo, batang kategori), tabel sort
+- `app/main.js` — routing hash dan kelima halaman
 - `app/style.css` — token desain "Kertas Sensus" (putih, navy #0B1F3A, merah sensus #C8102E)
 - `main.ts` — program penyerahan (Node 22, standard library saja)
 - `vendor/makefun-frontend.ts` — dossier library dari kit make.fun (disalin apa adanya)

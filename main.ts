@@ -1,40 +1,32 @@
-// main.ts — penyerahan entri "Indonesia dalam Angka".
+// main.ts — penyerahan entri v3 "Indonesia dalam Angka" (Bandingkan).
 //
 // Menyalin app/ dan screenshots/ dari repositori ini ke direktori keluaran
 // (/output, atau MAKEFUN_OUTPUT_DIR di luar grader) lalu menulis
 // /output/dossier.json dengan buildDossier dari vendor/makefun-frontend.ts.
 //
-// Hanya memakai standard library Node 22: node:fs dan node:path untuk
-// penyalinan, dan dossier library dari kit untuk dossier.json. Tidak ada
-// dependensi, tidak ada jam, tidak ada acak — dua kali jalan menghasilkan
-// keluaran yang sama selama isi app/ dan screenshots/ sama.
+// Hanya standard library Node 22. Tidak ada jam, tidak ada acak — dua kali
+// jalan menghasilkan keluaran yang sama selama isi app/ dan screenshots/ sama.
+//
+// Berbeda dari v2: program ini TIDAK PERNAH memanggil chmod, dan TIDAK PERNAH
+// menghapus direktori keluaran itu sendiri. Izin berkas keluaran dijaga lewat
+// umask 022 (berkas baru 0644, direktori baru 0755). Menghapus direktori
+// keluaran butuh izin tulis di direktori induknya — direktori harness
+// (milik root, mode 777) bisa ditulis isinya tapi tidak bisa dihapus oleh
+// pengguna grader, jadi di sini yang dibersihkan hanya ISINYA.
 //
 // Cara jalan:
 //   node main.ts
 //   MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
-//
-// Izin berkas keluaran dibuat terbuka untuk dibaca semua orang (0644 untuk
-// berkas, 0755 untuk direktori), karena make.fun mengumpulkan keluaran
-// sebagai pengguna lain.
 
-import {
-  chmodSync,
-  cpSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
 
-const REPO_ROOT = resolve(import.meta.dirname);
-const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR
-  ? resolve(process.env.MAKEFUN_OUTPUT_DIR)
-  : "/output";
+process.umask(0o022);
+
+const REPO_ROOT = fileURLToPath(new URL(".", import.meta.url));
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
 // Batas yang dipakai scorer untuk dossier (lihat kit: gate dossier_matches).
 const DOSSIER_CAPS = {
@@ -44,11 +36,18 @@ const DOSSIER_CAPS = {
   app_max_bytes: 16777216,
 };
 
-function copyTreeIntoOutput(): void {
-  // Mulai dari direktori keluaran yang bersih, supaya tidak ada sisa run lama.
-  rmSync(OUT_DIR, { recursive: true, force: true });
+function prepareOutput(): void {
+  // Bersihkan ISI direktori keluaran, bukan direktorinya sendiri.
+  // Direktori harness (milik root, mode 777) isinya bisa ditulis dan dihapus
+  // oleh pengguna ini, tapi direktorinya sendiri tidak bisa dihapus —
+  // menghapus direktori butuh izin tulis di direktori induknya.
   mkdirSync(OUT_DIR, { recursive: true });
+  for (const entry of readdirSync(OUT_DIR)) {
+    rmSync(join(OUT_DIR, entry), { recursive: true, force: true });
+  }
+}
 
+function copyEntry(): void {
   for (const name of ["app", "screenshots"]) {
     const from = join(REPO_ROOT, name);
     const to = join(OUT_DIR, name);
@@ -59,29 +58,14 @@ function copyTreeIntoOutput(): void {
   }
 }
 
-function relaxPermissions(dir: string): void {
-  // Setiap berkas 0644 dan setiap direktori 0755 di bawah keluaran.
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry);
-    if (lstatSync(p).isDirectory()) {
-      chmodSync(p, 0o755);
-      relaxPermissions(p);
-    } else {
-      chmodSync(p, 0o644);
-    }
-  }
+function writeDossier(): number {
+  const text = buildDossier(OUT_DIR, DOSSIER_CAPS);
+  writeFileSync(join(OUT_DIR, "dossier.json"), text);
+  return text.length;
 }
 
-function main(): void {
-  copyTreeIntoOutput();
-
-  const dossierPath = join(OUT_DIR, "dossier.json");
-  writeFileSync(dossierPath, buildDossier(OUT_DIR, DOSSIER_CAPS));
-
-  chmodSync(OUT_DIR, 0o755);
-  relaxPermissions(OUT_DIR);
-
-  console.log("wrote " + OUT_DIR + "/dossier.json");
-}
-
-main();
+prepareOutput();
+copyEntry();
+const bytes = writeDossier();
+const shots = readdirSync(join(OUT_DIR, "screenshots")).length;
+console.log("wrote " + join(OUT_DIR, "dossier.json") + " (" + bytes + " bytes, " + shots + " screenshots)");
