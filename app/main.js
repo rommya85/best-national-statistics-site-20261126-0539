@@ -468,12 +468,164 @@
     return html;
   }
 
+  /* ================= BANDING (v3) ================= */
+  /* Indonesia vs 4 negara ASEAN pada indikator WDI yang sama, 2015-2024.
+     Data: STATS.peers (diambil dari API WDI 2026-11-29, 360 nilai, 0 kosong). */
+  const PEER_COUNTRIES = [
+    { code: "IDN", name: "Indonesia" },
+    { code: "MYS", name: "Malaysia" },
+    { code: "THA", name: "Thailand" },
+    { code: "VNM", name: "Vietnam" },
+    { code: "PHL", name: "Filipina" },
+  ];
+  const PEER_COLORS = [V.COLORS[0], V.COLORS[1], V.COLORS[2], V.COLORS[3], V.COLORS[4]];
+  const PEER_IND_IDS = ["population", "gdp_per_capita", "gdp_growth", "inflation",
+    "unemployment", "life_expectancy", "internet_users", "urban_population", "co2_per_capita"];
+  let bandInd = "gdp_per_capita"; // indikator yang sedang dibandingkan
+
+  function peerInd(id) { return STATS.peers.indicators[id]; }
+  /* Nilai satu negara untuk satu indikator (Indonesia dari indicators, sisanya dari peers). */
+  function peerVal(code, id, yearIdx) {
+    if (code === "IDN") return vals(id)[yearIdx];
+    return STATS.peers.indicators[id].values[code][yearIdx];
+  }
+  /* Peringkat satu negara di antara 5 negara pada tahun indeks tertentu (1 = nilai tertinggi). */
+  function peerRank(code, id, yearIdx) {
+    const v = peerVal(code, id, yearIdx);
+    let rank = 1;
+    PEER_COUNTRIES.forEach((c) => { if (peerVal(c.code, id, yearIdx) > v) rank += 1; });
+    return rank;
+  }
+  /* Format tampilan per indikator untuk grafik batang (nilai dibagi bila perlu). */
+  const PEER_BAR = {
+    population: { div: 1e6, unit: "juta jiwa", dec: 1, full: (v) => V.fmtInt(v) + " jiwa" },
+    gdp_per_capita: { div: 1, unit: "US$", dec: 0, full: (v) => "US$ " + V.fmtNum(v, 2) },
+    gdp_growth: { div: 1, unit: "% per tahun", dec: 2, full: (v) => V.fmtNum(v, 2) + "% per tahun" },
+    inflation: { div: 1, unit: "% per tahun", dec: 2, full: (v) => V.fmtNum(v, 2) + "% per tahun" },
+    unemployment: { div: 1, unit: "% angkatan kerja", dec: 2, full: (v) => V.fmtNum(v, 2) + "% angkatan kerja" },
+    life_expectancy: { div: 1, unit: "tahun", dec: 2, full: (v) => V.fmtNum(v, 2) + " tahun" },
+    internet_users: { div: 1, unit: "% populasi", dec: 2, full: (v) => V.fmtNum(v, 2) + "% populasi" },
+    urban_population: { div: 1, unit: "% total populasi", dec: 2, full: (v) => V.fmtNum(v, 2) + "% total populasi" },
+    co2_per_capita: { div: 1, unit: "t CO2e/kapita", dec: 2, full: (v) => V.fmtNum(v, 2) + " t CO2e/kapita" },
+  };
+
+  function peerSourceList(ids) {
+    let h = '<div class="sources"><h2>Sumber &amp; metodologi</h2><p>Angka perbandingan berasal dari World Bank WDI (diakses 2026-11-29), kode yang sama untuk kelima negara:</p><ul>';
+    ids.forEach((id) => {
+      const ind = peerInd(id);
+      h += "<li><strong>" + V.esc(ind.name) + "</strong> (" + V.esc(ind.wdi) + ") — " +
+        '<a href="' + V.esc(ind.page) + '" target="_blank" rel="noopener">halaman indikator World Bank</a> &middot; ' +
+        '<a href="' + V.esc(ind.api) + '" target="_blank" rel="noopener">API WDI 2015–2024 (4 negara)</a></li>';
+    });
+    return h + "</ul><p>Data diperbarui 2026-11-29. Nilai ditampilkan dengan pemisah ribuan Indonesia (titik) dan desimal koma; angka mentah tidak dibulatkan di data.</p></div>";
+  }
+
+  function pageBanding() {
+    const id = bandInd;
+    const ind = peerInd(id);
+    const bar = PEER_BAR[id];
+    const lastIdx = STATS.years.length - 1;
+    // Nama tampilan: nama indikator sudah mengandung satuan dalam kurung
+    // ("PDB per kapita (US$ saat ini)") — jangan tambah satuan lagi di situ.
+    const dispName = ind.name.indexOf("(") >= 0 ? ind.name : ind.name + " (" + bar.unit + ")";
+
+    const rankCard = (indId, label) => {
+      const r = peerRank("IDN", indId, lastIdx);
+      const v = peerVal("IDN", indId, lastIdx);
+      return '<article class="kpi"><div class="kpi-label">' + V.esc(label) + "</div>" +
+        '<div class="kpi-value">#' + r + ' <span class="unit">dari 5 negara</span></div>' +
+        '<div class="kpi-delta">Indonesia 2024: <b>' + V.esc(PEER_BAR[indId].full(v)) + "</b></div>" +
+        '<div class="kpi-year">Peringkat dihitung dari nilai 2024, tertinggi = 1</div></article>';
+    };
+
+    const switcher = '<div class="controls band-switch" role="group" aria-label="Pilih indikator yang dibandingkan">' +
+      "<span><strong>Indikator:</strong></span>" +
+      PEER_IND_IDS.map((i) =>
+        '<button type="button" data-band-ind="' + i + '"' + (i === id ? ' class="active" aria-pressed="true"' : "") + ">" +
+        V.esc(peerInd(i).name) + "</button>").join("") + "</div>";
+
+    const bar2024 = {
+      id: "bd-bar", title: "Nilai 2024: " + ind.name,
+      sub: dispName + ", 2024 — lima negara ASEAN. Indonesia berwarna merah.",
+      yLabel: dispName,
+      latest: "Indonesia 2024: <b>" + V.esc(bar.full(peerVal("IDN", id, lastIdx))) + "</b> &middot; peringkat <b>#" + peerRank("IDN", id, lastIdx) + "</b> dari 5 negara",
+    };
+    const trend = {
+      id: "bd-trend", title: "Tren 2015–2024: " + ind.name,
+      sub: dispName + ", 2015–2024 — lima negara ASEAN. Klik legenda untuk menyembunyikan seri.",
+      yLabelLeft: dispName,
+      compactLeft: id === "population",
+      series: PEER_COUNTRIES.map((c, k) => ({
+        id: c.code, label: c.name, color: PEER_COLORS[k],
+        values: STATS.years.map((y, i) => peerVal(c.code, id, i)),
+        axis: "left", dashed: c.code !== "IDN", on: true,
+        full: (v) => bar.full(v),
+      })),
+      latest: "2015→2024 Indonesia: <b>" + V.esc(bar.full(peerVal("IDN", id, 0))) + "</b> → <b>" + V.esc(bar.full(peerVal("IDN", id, lastIdx))) + "</b>",
+      dataTable: V.chartDataTable(
+        [{ label: "Tahun", num: true }].concat(PEER_COUNTRIES.map((c) => ({ label: c.name + " (" + bar.unit + ")", num: true }))),
+        STATS.years.map((y, i) => [y].concat(PEER_COUNTRIES.map((c) => V.fmtNum(peerVal(c.code, id, i) / bar.div, bar.dec))))),
+    };
+
+    const rows = PEER_COUNTRIES.map((c) => {
+      const v = peerVal(c.code, id, lastIdx);
+      const first = peerVal(c.code, id, 0);
+      const isPct = ["gdp_growth", "inflation", "unemployment", "urban_population", "internet_users"].indexOf(id) >= 0;
+      return {
+        country: c.name, code: c.code, value: v, valueText: bar.full(v),
+        rank: peerRank(c.code, id, lastIdx),
+        change: isPct ? v - first : ((v - first) / Math.abs(first)) * 100,
+        changeText: isPct ? V.signed(v - first, 2) + " poin" : V.signed(((v - first) / Math.abs(first)) * 100, 1) + "%",
+      };
+    });
+    const table = tableWrap({
+      id: "bd-table",
+      caption: "Perbandingan 2024 — " + dispName + " di lima negara ASEAN. Klik header untuk mengurutkan.",
+      columns: [
+        { key: "country", label: "Negara" },
+        { key: "value", label: "Nilai 2024 (" + bar.unit + ")", num: true },
+        { key: "rank", label: "Peringkat", num: true },
+        { key: "change", label: "Perubahan 2015→2024", num: true },
+      ],
+      rows: V.sortRows(rows, "rank", 1), sortKey: "rank", sortDir: 1,
+      rowHtml: (r) => "<tr><td><strong>" + V.esc(r.country) + "</strong>" + (r.code === "IDN" ? ' <span class="tag-idn">Tuan rumah</span>' : "") +
+        '</td><td class="num">' + V.esc(r.valueText) + '</td><td class="num">' + r.rank + '</td><td class="num">' + r.changeText + "</td></tr>",
+    });
+
+    const html =
+      head("Bandingkan dengan Tetangga ASEAN", "Indonesia di samping Malaysia, Thailand, Vietnam, " +
+        "dan Filipina — indikator World Bank yang sama, 2015–2024. Pilih indikator di bawah untuk mengganti grafik dan tabel.") +
+      '<section class="kpi-row" aria-label="Peringkat Indonesia di antara 5 negara">' +
+      rankCard("population", "Populasi — peringkat Indonesia") +
+      rankCard("gdp_per_capita", "PDB per kapita — peringkat Indonesia") +
+      rankCard("life_expectancy", "Harapan hidup — peringkat Indonesia") +
+      rankCard("internet_users", "Pengguna internet — peringkat Indonesia") +
+      "</section>" +
+      switcher +
+      mountChart(bar2024, () => V.catBarChart({
+        title: bar2024.title, sub: bar2024.sub, yLabel: bar2024.yLabel,
+        labels: PEER_COUNTRIES.map((c) => c.name),
+        subLabels: PEER_COUNTRIES.map((c) => V.fmtNum(peerVal(c.code, id, lastIdx) / bar.div, bar.dec) + " " + bar.unit),
+        values: PEER_COUNTRIES.map((c) => peerVal(c.code, id, lastIdx) / bar.div),
+        fills: PEER_COLORS,
+        full: (v) => bar.full(v * bar.div),
+      })) +
+      mountChart(trend, () => V.lineChart(trend)) +
+      "<h2>Tabel perbandingan 2024</h2>" + table +
+      '<p class="note"><strong>Catatan metode.</strong> Semua negara memakai kode WDI yang sama untuk tiap indikator, ' +
+      "sehingga angkanya sebanding. Garis kemiskinan nasional (SI.POV.NAHC) tidak dibandingkan karena definisi " +
+      "garis kemiskinan berbeda di tiap negara. Peringkat dihitung dari nilai 2024: 1 = nilai tertinggi.</p>" +
+      peerSourceList(PEER_IND_IDS);
+    return html;
+  }
+
   /* ================= ROUTER ================= */
   const pages = {
     overview: pageOverview,
     ekonomi: pageEkonomi,
     masyarakat: pageMasyarakat,
     daerah: pageDaerah,
+    banding: pageBanding,
   };
 
   function currentRoute() {
@@ -546,6 +698,16 @@
       rerenderProvTable();
       if (input) input.focus();
     }
+  });
+
+  /* Pemilih indikator halaman Banding: ganti indikator lalu render ulang halaman. */
+  app.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-band-ind]");
+    if (!btn) return;
+    const y = window.scrollY;
+    bandInd = btn.getAttribute("data-band-ind");
+    render();
+    window.scrollTo(0, y);
   });
 
   window.addEventListener("hashchange", render);

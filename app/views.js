@@ -5,7 +5,7 @@
 
 const Views = (function () {
   const YEARS = STATS.years;
-  const COLORS = ["#C8102E", "#1F6FB2", "#0E7C6B", "#6B5CA5"];
+  const COLORS = ["#C8102E", "#1F6FB2", "#0E7C6B", "#6B5CA5", "#B7791F"];
   const PCT_IDS = new Set([
     "gdp_growth", "inflation", "unemployment", "urban_population",
     "internet_users", "poverty_national", "secondary_enrollment",
@@ -299,7 +299,10 @@ const Views = (function () {
     s += '<text class="axis-label" x="10" y="14">' + esc(spec.yLabel) + "</text>";
     spec.values.forEach((v, i) => {
       const x = ML + i * slot + (slot - bw) / 2;
-      s += '<rect class="' + (spec.classes ? spec.classes[i] : "bar-pos") + '" x="' + x.toFixed(1) +
+      // fills (opsional): warna isi per batang; bila tidak ada, pakai class seperti biasa.
+      const fillAttr = spec.fills ? ' fill="' + spec.fills[i] + '"' : "";
+      const clsAttr = spec.fills ? "" : ' class="' + (spec.classes ? spec.classes[i] : "bar-pos") + '"';
+      s += '<rect' + clsAttr + fillAttr + ' x="' + x.toFixed(1) +
         '" y="' + yAt(v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (yAt(0) - yAt(v)).toFixed(1) +
         '" tabindex="0"><title>' + esc(spec.labels[i]) + ": " + esc(spec.full(v)) + "</title></rect>";
       s += '<text class="tick" x="' + (ML + i * slot + slot / 2).toFixed(1) + '" y="' + (yAt(0) + 16) +

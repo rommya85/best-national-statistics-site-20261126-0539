@@ -7,6 +7,8 @@
  * Semua angka di bawah ini adalah nilai mentah persis dari API;
  * pembulatan hanya terjadi saat tampilan (format angka Indonesia).
  * Nilai tiap indikator tersusun mengikuti STATS.years (2015-2024).
+ * STATS.peers (v3): indikator yang sama untuk 4 negara ASEAN pembanding,
+ * diambil dari API WDI 2026-11-29 — lihat v3-work/peers-raw.json.
  */
 
 const STATS = {
@@ -126,6 +128,137 @@ const STATS = {
       api: "https://api.worldbank.org/v2/country/IDN/indicator/SE.SEC.ENRR?date=2015:2024&format=json",
       page: "https://data.worldbank.org/indicator/SE.SEC.ENRR?locations=ID",
       values: [87.8423207929976, 87.8191791728036, 90.9455391241064, 92.8120739600443, 94.9467044891028, 96.9345779132931, 97.8441479813619, 97.8167602714893, 96.0002120295081, 98.836444459078],
+    },
+  },
+  /* Perbandingan ASEAN (halaman Banding, v3): Indonesia vs Malaysia, Thailand,
+     Vietnam, Filipina — indikator WDI yang sama, 2015-2024, diambil langsung
+     dari API WDI 2026-11-29 (v3-work/peers-raw.json). Semua seri 10/10 tahun,
+     tanpa tahun kosong, tanpa interpolasi. Urutan nilai mengikuti STATS.years. */
+  peers: {
+    countries: [
+      { code: "MYS", name: "Malaysia" },
+      { code: "THA", name: "Thailand" },
+      { code: "VNM", name: "Vietnam" },
+      { code: "PHL", name: "Filipina" },
+    ],
+    indicators: {
+      population: {
+        name: "Populasi total",
+        unit: "jiwa",
+        wdi: "SP.POP.TOTL",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/SP.POP.TOTL?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [31232798, 31789685, 32355644, 32910967, 33440596, 33889558, 34282399, 34695493, 35126298, 35557673],
+          THA: [70540795, 70859841, 71160187, 71376079, 71522271, 71641484, 71727332, 71735329, 71702435, 71668011],
+          VNM: [92823254, 94000117, 95176977, 96237319, 97173776, 98079191, 98935098, 99680655, 100352192, 100987686],
+          PHL: [105312992, 106735719, 108119693, 109465287, 110804683, 112081264, 113100950, 113964338, 114891199, 115843670],
+        },
+      },
+      gdp_per_capita: {
+        name: "PDB per kapita (US$ saat ini)",
+        unit: "US$",
+        wdi: "NY.GDP.PCAP.CD",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/NY.GDP.PCAP.CD?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/NY.GDP.PCAP.CD?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [9648.6797937523, 9476.53409809923, 9862.54806612235, 10901.8019954421, 10920.191763972, 9957.52626697613, 10903.1037480772, 11754.5678336248, 11386.0395636528, 11874.4273684245],
+          THA: [5688.85335397884, 5833.57715617098, 6413.09182530343, 7099.77650081458, 7605.69657797759, 6983.03412836245, 7055.18760721422, 6910.00995211206, 7210.54130832685, 7386.63615126055],
+          VNM: [2577.56885340113, 2735.0604380416, 2956.10992127753, 3222.31003125366, 3440.90025375434, 3534.03953482647, 3704.1935590038, 4147.69777213621, 4322.82572261566, 4716.6599379632],
+          PHL: [2909.85818010301, 2985.19564024046, 3038.12124959289, 3168.51036609727, 3400.78949767074, 3227.57910235199, 3484.38593882819, 3548.06930572116, 3804.08274131718, 3985.29464669706],
+        },
+      },
+      gdp_growth: {
+        name: "Pertumbuhan PDB tahunan",
+        unit: "% per tahun",
+        wdi: "NY.GDP.MKTP.KD.ZG",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/NY.GDP.MKTP.KD.ZG?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [5.09153242155011, 4.44978139761541, 5.81272240983328, 4.84308697634881, 4.41318742129586, -5.45684658426701, 3.31534954399166, 9.03173723044451, 3.5370638041057, 5.10545921024041],
+          THA: [3.13404724911635, 3.43515771692182, 4.1776810321001, 4.22287028746071, 2.11455779628278, -6.09306312966953, 1.55858232076893, 2.63784213566305, 2.24883437970568, 2.94859986593323],
+          VNM: [6.98715430598611, 6.69000892660424, 6.94019037359206, 7.46500685572751, 7.35926270105006, 2.86541320912272, 2.55372852648131, 8.53750041218142, 4.97865959483225, 7.03955197123018],
+          PHL: [6.34830971672761, 7.14945675000752, 6.9309883258402, 6.34148557153473, 6.11852566221303, -9.51829474045297, 5.71473313185116, 7.58098212785563, 5.51894967856043, 5.71474526128652],
+        },
+      },
+      inflation: {
+        name: "Inflasi, harga konsumen tahunan",
+        unit: "% per tahun",
+        wdi: "FP.CPI.TOTL.ZG",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/FP.CPI.TOTL.ZG?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [2.10438980238358, 2.09056659525742, 3.87120115774237, 0.884709160571235, 0.662891865764326, -1.13870215393049, 2.47710241465446, 3.37869862549928, 2.48886560125753, 1.834100204499],
+          THA: [-0.898143410569433, 0.186235191075453, 0.664415139830892, 1.06683487370757, 0.705524801910316, -0.846087518861798, 1.23104516549814, 6.07589952842432, 1.22908986612448, 0.398333333333422],
+          VNM: [0.631200905175684, 2.66824816969082, 3.52025688811617, 3.53962805942641, 2.79582367452243, 3.22093436652514, 1.83471554810461, 3.15650749963111, 3.25289282667662, 3.62109273885843],
+          PHL: [0.674192536845408, 1.25369880080981, 2.85318772590947, 5.30934661627706, 2.39206534422404, 2.3931623931624, 3.92718022100332, 5.82115811213954, 5.97802515541409, 3.21260487006347],
+        },
+      },
+      unemployment: {
+        name: "Pengangguran, total",
+        unit: "% angkatan kerja",
+        wdi: "SL.UEM.TOTL.ZS",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/SL.UEM.TOTL.ZS?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [3.1, 3.44, 3.41, 3.3, 3.33, 4.54, 4.64, 3.93, 3.858, 3.846],
+          THA: [0.597, 0.688, 0.83, 0.765, 0.716, 1.099, 1.215, 0.94, 0.733, 0.781],
+          VNM: [1.848, 1.848, 1.874, 1.161, 1.681, 2.103, 2.383, 1.57, 1.645, 1.602],
+          PHL: [3.068, 2.695, 2.552, 2.338, 2.237, 2.522, 3.398, 2.598, 2.2, 2.202],
+        },
+      },
+      life_expectancy: {
+        name: "Harapan hidup saat lahir",
+        unit: "tahun",
+        wdi: "SP.DYN.LE00.IN",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/SP.DYN.LE00.IN?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/SP.DYN.LE00.IN?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [75.288, 75.371, 75.542, 75.734, 75.9, 76.057, 73.917, 75.444, 76.657, 76.821],
+          THA: [76.563, 76.769, 76.989, 77.19, 77.197, 77.331, 77.606, 75.291, 76.412, 76.564],
+          VNM: [73.955, 73.984, 74.026, 74.1, 74.211, 75.383, 74.145, 74.502, 74.588, 74.736],
+          PHL: [69.45, 69.49, 69.966, 69.761, 69.68, 70.097, 66.675, 69.472, 69.833, 69.946],
+        },
+      },
+      internet_users: {
+        name: "Pengguna internet",
+        unit: "% populasi",
+        wdi: "IT.NET.USER.ZS",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/IT.NET.USER.ZS?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/IT.NET.USER.ZS?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [71.0640678111957, 78.7883099275229, 80.1404790103961, 81.2010486181174, 84.1871450078281, 89.55501192, 96.7514278, 97.3986404, 97.69272633, 98.0206059],
+          THA: [39.3161267365004, 47.5049656215909, 52.8919293439676, 56.8174809301456, 66.6524194587528, 77.84374066, 85.26956666, 87.97724503, 89.53525238, 90.86718789],
+          VNM: [45, 53, 58.1400000036297, 69.8479286837965, 68.6615802057338, 70.30000012, 74.20999985, 78.58999918, 78.08, 84.15],
+          PHL: [36.90000153, 39.20000076, 41.59999847, 44.09999847, 43.0266118680279, 53.76490021, 66.90779877, 75.21114422, 77.86699677, 67.26300914],
+        },
+      },
+      urban_population: {
+        name: "Populasi perkotaan",
+        unit: "% total populasi",
+        wdi: "SP.URB.TOTL.IN.ZS",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/SP.URB.TOTL.IN.ZS?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/SP.URB.TOTL.IN.ZS?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [73.4387869957006, 73.8588978909614, 74.2354806421432, 74.5634625145296, 74.8377707734042, 75.0511895575672, 75.5088628191907, 75.9741357073003, 76.4434752105739, 76.9170296648992],
+          THA: [46.9521043776171, 47.8801095551247, 49.2311973571777, 54.5843734741211, 55.9266166687012, 57.2358779907227, 58.5087776184082, 59.742374420166, 60.9341926574707, 61.8689338391321],
+          VNM: [32.3810945365679, 32.8476189285136, 33.3625963003742, 33.9410227821412, 34.6239134999511, 35.5706676299742, 36.6540656426603, 37.5478515625, 38.1298904418945, 38.4900703430176],
+          PHL: [51.1549047745227, 51.9114748151175, 52.6010482354344, 53.2088897464754, 53.7157859948017, 54.1077719895977, 54.4504102510776, 54.7902343568327, 55.1242716168851, 55.4520983215477],
+        },
+      },
+      co2_per_capita: {
+        name: "Emisi CO2 per kapita",
+        unit: "t CO2e/kapita",
+        wdi: "EN.GHG.CO2.PC.CE.AR5",
+        api: "https://api.worldbank.org/v2/country/MYS;THA;VNM;PHL/indicator/EN.GHG.CO2.PC.CE.AR5?date=2015:2024&format=json",
+        page: "https://data.worldbank.org/indicator/EN.GHG.CO2.PC.CE.AR5?locations=MYS-THA-VNM-PHL",
+        values: {
+          MYS: [8.09596053481984, 7.78504411100645, 7.35056919281223, 7.72644571640815, 7.63039929073035, 7.46778698028461, 7.5232628848407, 7.98329915646393, 8.03895132928611, 8.32321620146515],
+          THA: [3.99014074054595, 3.91990436444812, 3.94997556709625, 3.87600024932723, 4.00533143026177, 3.84739936431244, 3.74441224162639, 3.963374866518, 3.83577489383729, 3.96005269352319],
+          VNM: [2.16344818077591, 2.38090235568537, 2.40871172027244, 2.93126723532271, 3.46316479458409, 3.5515331687432, 3.39788716841419, 3.45101965872917, 3.89354026267807, 4.26605675468195],
+          PHL: [1.07477147738809, 1.13642556715245, 1.25459105770861, 1.29114721089618, 1.33500133744347, 1.21683584867494, 1.28744630350143, 1.33112167071071, 1.41396992471112, 1.5030109111702],
+        },
+      },
     },
   },
   provinces: {

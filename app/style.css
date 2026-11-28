@@ -228,6 +228,23 @@ table.data td.neg { color: var(--accent); }
   cursor: pointer;
 }
 .controls button:hover { border-color: var(--accent); color: var(--accent-dark); }
+.controls button.active {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.band-switch { margin-top: 16px; }
+.tag-idn {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
 
 /* ---------- Notes, sources, footer ---------- */
 .note {
